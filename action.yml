@@ -1,0 +1,33 @@
+name: Update Version
+description: プロジェクトのバージョンを更新し、Git タグを作成・プッシュ
+author: u0reo
+branding:
+  icon: tag
+  color: yellow
+
+inputs:
+  version:
+    description: 設定するバージョン (x.y.z or x.y.z-N 形式)
+    required: true
+  description:
+    description: タグ/コミットメッセージに使用する説明文
+    required: true
+
+outputs:
+  ver:
+    description: '設定されたバージョン (例: 1.2.3)'
+    value: ${{ steps.main.outputs.ver }}
+  tag:
+    description: '作成されたタグ名 (例: v1.2.3)'
+    value: ${{ steps.main.outputs.tag }}
+
+runs:
+  using: composite
+  steps:
+    - name: Update version
+      id: main
+      shell: sh
+      env:
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_DESC: ${{ inputs.description }}
+      run: ${{ github.action_path }}/main.sh
