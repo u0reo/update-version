@@ -4,9 +4,8 @@ git config user.name "${GITHUB_ACTOR}"
 git config user.email "${GITHUB_ACTOR}@users.noreply.github.com"
 git fetch --tags --force
 
-echo "--- Current Git tags ($(git tag | wc -l)) ---"
+echo "Current Git tags ($(git tag | wc -l)):"
 git tag
-echo "-------------------------"
 echo
 
 
@@ -26,16 +25,20 @@ echo '-> OK'
 
 
 tag="v${ver}"
+tag_found=false
 if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
   echo "Checking if tag exists: $tag"
-  # タグが既に存在する場合はエラー終了
+
   if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
-    echo "Tag already exists: $tag" >&2
-    echo "If you want to use this version, please use \"$tag\" to run this workflow." >&2
-    exit 1
+    echo '-> Found'
+    tag_found=true
+  else
+    echo '-> Not found'
   fi
+else
+  # タグがプッシュされて実行されるため、タグは存在
+  tag_found=true
 fi
-echo '-> OK'
 
 
 echo "Detecting project langage"
@@ -70,7 +73,9 @@ get_proj_ver() {
 }
 
 proj_ver="$(get_proj_ver)"
-if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+# タグが存在しない: プロジェクトのバージョンを更新してタグ作成
+# タグが存在する: プロジェクトのバージョンとタグのバージョンが一致するか確認
+if [ "$tag_found" = false ]; then
   if [ "$proj_ver" = "$ver" ]; then
     # プロジェクトのバージョンと同じ場合は git tag コマンドでタグ作成
     echo "Creating tag \"$tag\" without updating project version."
